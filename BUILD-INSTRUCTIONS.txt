@@ -1,0 +1,73 @@
+MAINTAINER BUILD INSTRUCTIONS — QUEST INSTALLER CANDIDATE
+
+This procedure builds the Windows setup wrapper for the existing Build 11
+APK. It does NOT rebuild or modify the verified APK or game engine.
+All large work and output directories live on D:.
+
+1. Prerequisites
+   Windows x64; Python 3.12 with tkinter and pip. Existing verified Build
+   11 APK and the reference manifests/payload in this project workspace.
+   Install PyInstaller 6.17.0 into a project-local tool directory:
+
+   python -m pip install --target D:/SKYRIM-XR-STANDALONE/WORK/QUEST_INSTALLER_TOOLCHAIN/pyinstaller pyinstaller==6.17.0
+
+   QRCode 8.2 is taken from the existing runtime-x64/steam-qr-deps folder.
+   Android platform-tools are taken from the local Android SDK. Its ADB
+   executable and required Windows DLLs are copied with the NOTICE file.
+   Adjust the SDK path in the build script for a different build PC.
+
+2. Review input paths
+   TOOLS/Build-QuestCommunityInstaller.py explicitly selects:
+   * BUILD/quest-gpu-backpressure-20261207/Skyrim-VR-Quest-Standalone-Test.apk
+   * WORK/WINLATORXR_20261015/SkyrimVR-baseline-SHA256.csv
+   * BUILD/quest-vulkan-test-20261207/quest-payload.sha256
+   * that build's device-payload as a LOCAL hash reference only
+   * SOURCE/QuestCommunityInstaller/installer.py and these instructions
+   * protocol functions from the existing Steam handoff helpers
+   The builder never adds the reference game or runtime/mod payload to
+   the output. It verifies the APK and all payload reference hashes.
+
+3. Run meaningful installer tests from the project root
+   python -m unittest discover -s TESTS -p test_quest_community_installer.py -v
+
+4. Build
+   python TOOLS/Build-QuestCommunityInstaller.py --output D:/SKYRIM-XR-STANDALONE/BUILD/quest-community-installer-20261207-r2
+
+   Output is BUILD/quest-community-installer-20261207-r2/.
+   If it already exists the builder stops to preserve it. For a new build,
+   choose a NEW dated --output path; do not erase the known build.
+   packager.log records PyInstaller output. installer-source contains the
+   wrapper and extracted auth functions for local review, not the whole
+   engine source. dist contains the executable and required support files.
+
+5. Verify packaging
+   Run the built EXE with --help and --self-test, then --plan against
+   verified local inputs. --self-test exercises the bundled GUI, QR and
+   protocol modules offline without showing a QR or contacting a headset.
+   --plan does not use ADB, install anything or start a headset app.
+   candidate.sha256 records the ZIP hash; FILES.json inventories its files.
+   The archive contains no loose .py/.c/.java files, game content, mod
+   payload, Steam client files, encrypted sessions, Steam account IDs,
+   development logs, saves or signing private keys. Python bytecode/runtime
+   is bundled by PyInstaller; this does not make the wrapper unrecoverable
+   or guarantee secrecy of code that is distributed in binary form.
+
+6. Publication gates — DO NOT SKIP
+   RELEASE-STATUS.txt distinguishes a built local candidate from a public
+   release. Resolve legal acquisition/support of the pinned Steam runtime,
+   baseline mod permissions/import, and exact complete corresponding source
+   with notices for the distributed runtime. Do not upload the private
+   device-payload folder to make the installer appear self-contained.
+   A new Quest first-install + QR + unplugged-play trial is still required.
+
+7. APK source build (separate task)
+   The preserved APK is versionCode 11 / quest-0.11-gpu-backpressure.
+   TOOLS/Build-SkyrimVrQuestLauncher.ps1 -QuestGpuBackpressure is the
+   incremental build recipe. It depends on an earlier base APK, pinned
+   native libraries, generated helper files, NDK, JDK and Windows C tools.
+   It deliberately refuses to overwrite the existing Build 11 output.
+   This is NOT yet a complete clean-room public source build recipe.
+   Do not describe the wrapper's installer-source folder as complete
+   corresponding source for Wine, FEX, DXVK or the integrated XR bridge.
+
+Supported scope: Quest 3 only. Galaxy build/checkpoints are untouched.
